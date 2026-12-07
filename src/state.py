@@ -7,6 +7,8 @@ script independente: funções `@st.cache_data` e inicialização de
 """
 from __future__ import annotations
 
+import os
+
 import pandas as pd
 import streamlit as st
 
@@ -28,6 +30,8 @@ def iniciar_estado() -> None:
         # Preenchido de verdade pela barra lateral em app.py; o padrão aqui é só
         # para o caso de uma página ser executada/testada fora do fluxo normal.
         "api_key": "",
+        # Endereço da API FastAPI do Éter (campo na barra lateral; ver src/cliente_api.py).
+        "url_base": os.getenv("ETER_API_URL", "http://127.0.0.1:8000"),
     }
     for chave, valor in padroes.items():
         st.session_state.setdefault(chave, valor)

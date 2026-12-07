@@ -18,6 +18,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
+from src import cliente_api
 from src import sumarizacao as sz
 from src import state
 from src.api import CIDADES
@@ -260,7 +261,7 @@ with aba_gerar:
         corpo = {"max_noticias": n, **{k: v for k, v in
                                         {"local": local, "mes": mes, "tema": tema}.items()
                                         if v != todos}}
-        url = st.session_state.get("url_base", "http://127.0.0.1:8000")
+        url = cliente_api.url_api()
         resp = None
         with st.spinner("O modelo está lendo as manchetes e escrevendo o boletim..."):
             try:

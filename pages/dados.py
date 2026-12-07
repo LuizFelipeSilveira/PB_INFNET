@@ -4,6 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from src import cliente_api
 from src import data_loader as dl
 from src import state
 from src.iqar import calcular_indice, categoria
@@ -79,3 +80,23 @@ else:
         st.session_state.dados_usuario = pd.DataFrame(columns=dl.COLUNAS_UPLOAD)
         st.session_state.arquivos_importados = []
         st.rerun()
+
+# ---------------------------------------------------------------- leituras recebidas pela API
+st.divider()
+st.markdown("##### Leituras recebidas pela API (`GET /leituras`)")
+st.caption("Medições enviadas por outros sistemas (sensores, estações) com `POST /leituras`. "
+           "A API calcula o IQAr ao receber e grava em `data/processed/leituras_api.csv`; "
+           "aqui o app as consulta por HTTP.")
+f1, f2 = st.columns([2, 1])
+cidade_api = f1.text_input("Filtrar por cidade (opcional)", key="filtro_leituras_api")
+limite_api = f2.number_input("Máximo de leituras", 1, 500, 50, key="limite_leituras_api")
+params = {"limite": int(limite_api), **({"cidade": cidade_api} if cidade_api.strip() else {})}
+leituras_api, erro_api = cliente_api.obter("/leituras", params=params)
+if erro_api:
+    st.info(f"Não foi possível consultar a API ({erro_api}). Inicie-a com `uvicorn api.main:app`.")
+elif not leituras_api:
+    st.info("A API ainda não recebeu leituras. Envie uma pela página **API & IA** "
+            "(aba API) ou por `POST /leituras`.")
+else:
+    st.dataframe(pd.DataFrame(leituras_api), hide_index=True, width="stretch")
+    st.caption(f"{len(leituras_api)} leitura(s) · `GET {cliente_api.url_api()}/leituras`")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from src import cliente_api
 from src import data_loader as dl
 from src import state
 from src.iqar import FONTE_LIMITES, RECOMENDACOES, calcular_indice, categoria
@@ -12,7 +13,16 @@ state.iniciar_estado()
 
 st.title("📋 Tabela IQAr")
 
-tabela = state.carregar_csv(str(dl.ARQ_IQAR), state.mtime(dl.ARQ_IQAR))
+# A tabela vem da API por HTTP (GET /iqar/tabela), como qualquer cliente faria;
+# se a API não estiver rodando, a página usa o arquivo local gerado pelo scraper.
+dados_api, erro_api = cliente_api.obter("/iqar/tabela")
+if dados_api:
+    tabela = pd.DataFrame(dados_api)
+    origem = f"🟢 Dados obtidos por HTTP: `GET {cliente_api.url_api()}/iqar/tabela`"
+else:
+    tabela = state.carregar_csv(str(dl.ARQ_IQAR), state.mtime(dl.ARQ_IQAR))
+    origem = (f"🟡 API indisponível ({erro_api}); exibindo o arquivo local "
+              "`data/raw/tabela_iqar.csv`. Inicie a API com `uvicorn api.main:app`.")
 if tabela is None:
     st.info("Rode `python scripts/scraping/scrape_iqar.py` para gerar a tabela de referência.")
 else:
@@ -20,6 +30,7 @@ else:
     vis = tabela[tabela["poluente"] == pol] if pol else tabela
     st.dataframe(vis.drop(columns=["nome", "fonte"], errors="ignore"), hide_index=True,
                  width="stretch")
+    st.caption(origem)
     st.caption(f"Fonte das faixas usadas no cálculo: **{FONTE_LIMITES}**. "
                "Atualize com `python scripts/scraping/scrape_iqar.py`.")
 

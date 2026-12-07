@@ -5,6 +5,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
+from src import cliente_api
 from src import data_loader as dl
 from src import state
 from src.ui import TIMEOUT_APP_S, mostrar_erro
@@ -36,7 +37,8 @@ with aba_api:
     ]), hide_index=True, width="stretch")
 
     st.markdown("##### Testar a API a partir desta página")
-    url_base = st.text_input("Endereço da API", "http://127.0.0.1:8000", key="url_base")
+    url_base = cliente_api.url_api()
+    st.caption(f"Endereço da API: `{url_base}` (altere na barra lateral).")
 
     c1, c2, c3 = st.columns(3)
     pol = c1.selectbox("Poluente", ["MP2.5", "MP10", "O3", "NO2", "SO2", "CO"], key="api_pol")
@@ -76,7 +78,7 @@ with aba_local:
         "modelo de linguagem do Hugging Face rodando **nesta máquina** (biblioteca Transformers, "
         "sem nenhum serviço na nuvem). Veja a escolha do modelo em `docs/model/ModelSelection.md`."
     )
-    url_llm = st.session_state.get("url_base", "http://127.0.0.1:8000")
+    url_llm = cliente_api.url_api()
     tarefas = {"Resumo": "resumo", "Sentimento": "sentimento",
                "Pergunta sobre a tabela IQAr": "pergunta"}
     rotulo = st.radio("Tarefa", list(tarefas), horizontal=True)

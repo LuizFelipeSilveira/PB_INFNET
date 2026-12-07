@@ -49,6 +49,10 @@ with st.sidebar:
 
     st.radio("Seu perfil", ["População em geral", "Grupo sensível",
                             "Pratico esportes ao ar livre"], key="perfil")
+    # Usado pelas páginas que consultam a API do Éter por HTTP (src/cliente_api.py).
+    st.text_input("Endereço da API do Éter", key="url_base",
+                  help="Onde roda `uvicorn api.main:app`. Usado pelas páginas Tabela IQAr, "
+                       "Meus dados, API & IA e pelo dashboard.")
     st.divider()
     st.caption(f"Consultas nesta sessão: **{len(st.session_state.historico)}**")
     st.caption(f"Registros enviados: **{len(st.session_state.dados_usuario)}**")
