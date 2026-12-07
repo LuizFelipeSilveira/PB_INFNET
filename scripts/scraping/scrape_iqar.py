@@ -153,6 +153,11 @@ AREA_CONTEUDO = {
 }
 
 
+# Mensagens do próprio portal que não são conteúdo (vistas na página "Ar" da CETESB).
+MENSAGENS_DO_PORTAL = ("configuração inválida localizada", "javascript está desativado",
+                       "entre em contato com o administrador")
+
+
 def limpar_navegacao(soup: BeautifulSoup) -> BeautifulSoup:
     """Remove do HTML menus, rodapés, caixas de navegação e afins."""
     for seletor in SELETORES_NAVEGACAO:
@@ -212,7 +217,9 @@ def extrair_texto(soup: BeautifulSoup, fonte: str = "") -> str:
     for p in area.find_all("p"):
         texto = p.get_text(" ", strip=True)
         em_links = sum(len(a.get_text(strip=True)) for a in p.find_all("a"))
-        if len(texto) >= 60 and em_links < 0.6 * len(texto):
+        aviso_do_portal = any(m in texto.lower() for m in MENSAGENS_DO_PORTAL)
+        if (len(texto) >= 60 and em_links < 0.6 * len(texto) and not aviso_do_portal
+                and texto not in paragrafos):
             paragrafos.append(texto)
     return "\n".join(paragrafos)
 

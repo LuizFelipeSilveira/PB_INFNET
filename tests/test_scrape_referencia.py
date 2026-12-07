@@ -79,3 +79,9 @@ def test_cetesb_real_pagina_inicial_nao_tem_conteudo_aproveitavel():
     soup = _real("cetesb_inicio_2026-12-06.html.gz")
     assert scrape.extrair_texto(soup, "cetesb") == ""
     assert scrape.extrair_tabelas(_real("cetesb_inicio_2026-12-06.html.gz"), "cetesb") == ([], 0)
+
+
+def test_ignora_avisos_do_portal_e_paragrafos_repetidos():
+    aviso = "Configuração inválida localizada. Entre em contato com o administrador."
+    html = f"<main><p>{aviso}</p><p>{aviso}</p><p>{TEXTO}</p><p>{TEXTO}</p></main>"
+    assert scrape.extrair_texto(_soup(html), "cetesb") == TEXTO
