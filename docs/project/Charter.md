@@ -222,6 +222,14 @@ Testado com internet de verdade, o resultado continuou **0 tabelas mesmo com Sel
 a hipótese de "precisa de JavaScript" não se confirmou: a página não apresenta os padrões num
 elemento `<table>`. A CETESB segue como fonte de texto (nuvem de palavras).
 
+A inspeção do HTML real das duas fontes explicou o resto: a única "tabela" salva da Wikipédia era
+a caixa de navegação "Poluição" (`table.navbox`), e o texto da CETESB era o menu e o carrossel de
+notícias do portal. O scraper passou a remover esses blocos de navegação, a ler só a área principal
+de cada página (`.mw-parser-output` na Wikipédia, `main`/`article` na CETESB), a aceitar na
+Wikipédia só tabelas de dados (`table.wikitable`) e a descartar tabelas de uma coluna ou feitas de
+listas de links. O log de coleta agora registra quantas tabelas foram descartadas como menu e
+quantos parágrafos de conteúdo foram aproveitados.
+
 ### Fonte da tabela oficial (TP4)
 A tabela de faixas do IQAr passou a vir da **orientação técnica do MMA** (jan/2025), que publica o
 Quadro 1 da Resolução CONAMA 506/2024 em PDF. O scraper encontra o link do PDF na página do MMA
