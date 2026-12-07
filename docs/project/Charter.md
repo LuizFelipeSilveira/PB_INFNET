@@ -71,11 +71,11 @@ por engenharia de *prompts* e avaliação.
 | Traduzir índices técnicos em linguagem simples | Recomendação exibida para as consultas válidas | 100% | Atingida |
 | Fidelidade ao método oficial | Diferença entre o IQAr calculado e o exemplo resolvido da orientação técnica do MMA | 0 pontos | Atingida (teste automatizado: 168, 86 e 60) |
 | Performance | Tempo de resposta de uma consulta repetida (cache) | < 1 s | Atingida |
-| Atualidade do conteúdo | Idade das notícias usadas na análise | coleta atualizável sob demanda | Atingida (scraper reexecutável) |
+| Atualidade do conteúdo | Idade das notícias usadas na análise | coleta atualizável sob demanda | Atingida (scraper reexecutável e cumulativo; última coleta em 06/12/2026) |
 | Classificação de sentimento pelo LLM | Acerto em conjunto de teste rotulado (12 manchetes) | ≥ 90% | Atingida: 92% |
 | Respostas fiéis à norma | Acerto em perguntas sobre a tabela oficial | 100% | Atingida: 3 de 3 |
-| Tempo de resposta do LLM | Resumo curto na GPU de desenvolvimento (GTX 1050 Ti) | ≤ 15 s | Atingida: ~10 s |
-| Sumarização do noticiário (TP5) | Boletins no formato, com fidelidade de 100% na checagem automática e orientação coerente com o sentimento | 9 de 9 recortes | Atingida na rodada 4 (revisão manual ainda aponta exageros pontuais, ver `docs/model/Sumarizacao.md`) |
+| Tempo de resposta do LLM | Resumo curto na GPU de desenvolvimento (GTX 1050 Ti) | ≤ 15 s | Atingida: ~8 a 10 s |
+| Sumarização do noticiário (TP5) | Boletins no formato, com fidelidade de 100% na checagem automática e orientação coerente com o sentimento | todos os recortes | Formato e fidelidade atingidos (9/9 na rodada 4; 22/22 na rodada 5, com 613 notícias). Coerência: 9/9 e 16/19; os 3 casos incoerentes são sinalizados no dashboard (ver `docs/model/Sumarizacao.md`) |
 | Robustez da API | Falhas devolvidas com código HTTP, mensagem e sugestão | 100% das falhas previstas | Atingida (53 testes automatizados) |
 
 ## 4. Stakeholders
@@ -153,9 +153,9 @@ construída para trocar de modelo só com uma variável de ambiente (`ETER_LLM_M
 |---|---|---|
 | Business Understanding | Este Charter: problema, pergunta de negócio, métricas, alinhamento a ODS e ESG | Concluído |
 | Data Acquisition & Understanding | Scrapers (PDF do MMA, notícias, textos de referência), integração com a OpenWeather, upload e API de leituras, Data Summary Report | Concluído |
-| Modeling | Cálculo do IQAr pela norma oficial; corpus para LLM; seleção e avaliação do LLM local; engenharia de *prompts*; seleção do modelo em 5 rodadas e sumarização do noticiário em 4 rodadas de avaliação (`docs/model/`) | Concluído |
+| Modeling | Cálculo do IQAr pela norma oficial; corpus para LLM; seleção e avaliação do LLM local; engenharia de *prompts*; seleção do modelo e sumarização do noticiário, cada uma em 5 rodadas de avaliação (`docs/model/`) | Concluído |
 | Deployment | App Streamlit multipage com dashboard final ("Do dado ao insight"); API FastAPI com rotas de LLM e sumarização, respostas validadas e tratamento de erros | Concluído |
-| Customer Acceptance | Validação com dados reais, 87 testes automatizados, relatório de encerramento (`docs/project/ExitReport.md`) e apresentação | Concluído |
+| Customer Acceptance | Validação com dados reais, 94 testes automatizados, relatório de encerramento (`docs/project/ExitReport.md`) e apresentação | Concluído |
 
 ### Entregas por trabalho prático
 

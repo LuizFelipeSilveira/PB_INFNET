@@ -24,6 +24,8 @@ Os commits citados estão no histórico do repositório (`git log`).
 **Dados**
 - A coleta de notícias passou a acumular o histórico e a buscar também São Paulo, Rio de Janeiro
   e Belo Horizonte.
+- Nova coleta em 06/12/2026: 743 notícias (613 válidas); 22 boletins regerados (rodada 5 da
+  sumarização: formato e fidelidade 22/22; 3 orientações incoerentes sinalizadas no dashboard).
 - O scraping da Wikipédia e da CETESB passou a descartar tabelas e textos de menu e navegação,
   conferido com o HTML real das duas páginas; a CETESB passou a usar a página "Ar" do portal novo.
 

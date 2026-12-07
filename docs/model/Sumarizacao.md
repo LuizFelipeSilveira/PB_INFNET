@@ -7,19 +7,20 @@
 
 ## 1. Problema
 
-O scraper do Google Notícias trouxe 281 itens sobre qualidade do ar. Ninguém lê 281 manchetes
+O scraper do Google Notícias trouxe 281 itens sobre qualidade do ar na coleta de 19/10/2026 e
+chegou a 743 com a coleta de 06/12/2026. Ninguém lê centenas de manchetes
 para decidir se é seguro sair de casa, e a contagem de palavras da TP3 só mostra *quais* termos
 aparecem, não *o que aconteceu*. A sumarização responde, para qualquer recorte (local, mês,
 tema): o que foi noticiado, quais os fatos principais e o que a população deve fazer.
 
 ## 2. Preparação dos dados (`src/sumarizacao.py`)
 
-| Etapa | Por quê | Efeito no conjunto coletado em 19/10/2026 |
-|---|---|---|
-| Remover páginas de índice do IQAir ("Qualidade do ar em Campinas", "Índice de Qualidade do Ar (AQI) ... \| IQAir Brasil") | São páginas fixas de monitoramento que o feed traz como notícia; não relatam fatos. Títulos iguais vindos de veículos de notícia são mantidos | 281 → 231 notícias válidas (50 removidas) |
-| Usar só a manchete como texto | O campo `resumo` do feed repete a manchete e acrescenta o nome do veículo ou manchetes de outras notícias | Entrada mais curta e sem ruído |
-| Detectar o local citado | Permite recortar por cidade | Manaus: 130; outros locais: 88; Santarém: 8; Porto Velho: 4 |
-| Extrair o mês | Permite recortar por período | outubro/2026: 203; setembro/2026: 12 |
+| Etapa | Por quê | Efeito em 19/10/2026 (rodadas 1 a 4) | Efeito em 06/12/2026 (rodada 5) |
+|---|---|---|---|
+| Remover páginas de índice do IQAir ("Qualidade do ar em Campinas", "Índice de Qualidade do Ar (AQI) ... \| IQAir Brasil") | São páginas fixas de monitoramento que o feed traz como notícia; não relatam fatos. Títulos iguais vindos de veículos de notícia são mantidos | 281 → 231 válidas (50 removidas) | 743 → 613 válidas (130 removidas) |
+| Usar só a manchete como texto | O campo `resumo` do feed repete a manchete e acrescenta o nome do veículo ou manchetes de outras notícias | Entrada mais curta e sem ruído | idem |
+| Detectar o local citado | Permite recortar por cidade | Manaus: 130; outros locais: 88; Santarém: 8; Porto Velho: 4 | outros locais: 305; Manaus: 174; Santarém: 52; Belo Horizonte: 38; Rio de Janeiro: 15; São Paulo: 12 |
+| Extrair o mês | Permite recortar por período | outubro/2026: 203; setembro/2026: 12 | outubro/2026: 226; dezembro/2026: 115; novembro/2026: 81; 490 de 613 em 2026 |
 
 ## 3. Estratégia: cadeia de *prompts* curtos (*map-reduce* em árvore)
 
@@ -250,3 +251,61 @@ péssimo", ranking global). Limitações que permanecem:
 Esses erros não alteram números nem locais centrais (a checagem de fidelidade não apontou nada),
 mas mostram por que o dashboard exibe as manchetes de origem ao lado de cada boletim: o leitor
 pode conferir o que o modelo escreveu.
+
+### Rodada 5 (06/12/2026): nova coleta, mesmo código
+
+A rodada 4 fechou o método com uma coleta concentrada num episódio (fumaça em Manaus, outubro de
+2026). Para ver se o método se sustenta com um noticiário mais variado, a coleta passou a
+acumular o histórico e a buscar também São Paulo, Rio de Janeiro e Belo Horizonte
+(`scripts/scraping/scrape_noticias.py`). O código de sumarização é o da rodada 4, sem mudanças.
+
+| Indicador | Rodada 4 (19/10) | Rodada 5 (06/12) |
+|---|---|---|
+| Notícias válidas | 231 | 613 |
+| Peso de Manaus nas notícias válidas | 56% | 28% |
+| Recortes com boletim | 9 | 22 (inclui Santarém, Belo Horizonte, Rio de Janeiro, São Paulo e 7 meses) |
+| `formato_ok` | 9/9 | **22/22** |
+| Fidelidade 100% | 9/9 | **22/22** |
+| Orientação coerente | 9/9 | **16/19** (3 recortes sem categoria citada) |
+| Tempo total | ~12 min | ~32 min (25.602 *tokens* gerados) |
+| Compressão no panorama geral | 3.041 → 64 palavras | 8.204 → 72 palavras (1%) |
+
+| Recorte | Notícias | Orientação | Coerente |
+|---|---|---|---|
+| Panorama geral | 613 | Péssima (44 manchetes) | sim |
+| Local: Manaus | 174 | Péssima | sim |
+| Local: Santarém | 52 | Muito Ruim | sim |
+| Local: Belo Horizonte | 38 | sem categoria citada | — |
+| Local: Rio de Janeiro | 15 | sem categoria citada | — |
+| Local: São Paulo | 12 | Péssima | sim |
+| Mês: 07/2026 | 11 | Moderada | **não** |
+| Mês: 09/2026 | 21 | Moderada | **não** |
+| Tema: qualidade do ar São Paulo | 17 | Moderada | **não** |
+| demais 13 recortes | 10 a 305 | Ruim, Muito Ruim ou Péssima (1 sem categoria) | sim |
+
+**O que a rodada mostrou:**
+
+- **O método escala.** Com quase três vezes mais notícias e mais que o dobro de recortes, formato
+  e fidelidade continuaram em 100%. O tempo cresceu na proporção do volume, porque cada lote de 20
+  manchetes é uma chamada.
+- **A checagem de coerência encontrou casos reais.** Nos três recortes marcados, as manchetes só
+  citam "moderada" (boletins de rotina de São Paulo, por exemplo), mas a maioria das notícias
+  relata piora do ar. A orientação segue a regra (categoria mais grave citada), e a incoerência
+  aponta um limite da regra: quando o noticiário não cita a categoria mais grave, a orientação
+  fica branda. O dashboard passou a mostrar um aviso nesses boletins para que o leitor confira as
+  manchetes.
+- **Sem categoria, sem orientação.** Belo Horizonte, Rio de Janeiro e 11/2023 têm notícias sobre
+  monitoramento e estudos, sem citar categorias do IQAr; o boletim sai sem orientação, como
+  previsto, em vez de inventar uma.
+
+**Revisão manual:** os fatos conferem com as manchetes (434 casos de intoxicação por fumaça em
+Santarém, plataforma de dados em tempo real em Belo Horizonte, Manaus no topo do ranking mundial
+de poluição). Limitações novas:
+
+- **Fato fora do foco:** o panorama geral abre com "centros de dados nos EUA impactam a qualidade
+  do ar", notícia real da coleta, mas sem relação com o Brasil. O modelo escolhe os fatos pelo que
+  as manchetes dizem, não pela relevância para o usuário.
+- **Notícias antigas:** as buscas por capital devolveram notícias desde 2010 (123 das 613 são
+  anteriores a 2026). Os recortes por mês separam o que é recente; um filtro de data na coleta é
+  um próximo passo.
+

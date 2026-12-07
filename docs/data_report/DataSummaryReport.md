@@ -74,7 +74,10 @@ o caminho de cada dado até o usuário.
 | `recomendacao` | texto | Mensagem de saúde para a categoria |
 | `fonte` | texto | Origem: PDF do MMA (online ou cópia local) ou reserva no código |
 
-### 3.3 `noticias_qualidade_ar.csv` (281 linhas, coletado em 19/10/2026)
+### 3.3 `noticias_qualidade_ar.csv` (743 linhas: 281 da coleta de 19/10/2026 e 462 da de 06/12/2026)
+
+Cada coleta acrescenta as notícias novas às anteriores, sem repetir títulos; `coletado_em`
+registra quando cada uma entrou na base.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
@@ -147,7 +150,9 @@ LLM não está instalado.
 | Duplicidade de notícias | O mesmo título aparece em mais de um termo de busca | `drop_duplicates` por título |
 | Ruído textual | Nomes de veículos e *stopwords* dominam a nuvem | Lista de *stopwords* em português e remoção do sufixo da fonte |
 | Campo `resumo` das notícias | O feed do Google repete a manchete e junta o nome do veículo ou manchetes de outras notícias | A sumarização usa só a manchete |
-| Páginas que não são notícias | 50 itens do IQAir são páginas fixas ("Qualidade do ar em <cidade>", "Índice de Qualidade do Ar (AQI) ... \| IQAir Brasil") | Removidos antes da sumarização (281 → 231 válidas) |
+| Páginas que não são notícias | 130 itens do IQAir são páginas fixas ("Qualidade do ar em <cidade>", "Índice de Qualidade do Ar (AQI) ... \| IQAir Brasil") | Removidos antes da sumarização (743 → 613 válidas) |
+| Notícias antigas | As buscas por capital trazem notícias desde 2010 (123 das 613 válidas são anteriores a 2026) | Mantidas como histórico; os recortes por mês separam o período recente |
+| Menus no scraping de referência | Na Wikipédia, a única tabela salva era a caixa de navegação; na CETESB, o endereço antigo abria a página inicial do portal | Blocos de navegação removidos, só a área principal é lida; página "Ar" do portal novo; HTML real das duas páginas guardado como teste (Charter §7) |
 | Concentração de fontes | Poucos veículos e poucas cidades respondem por boa parte das notícias (seção 5) | Os resumos e o dashboard mostram veículo e quantidade de notícias de cada recorte |
 | Estrutura HTML instável | Páginas podem mudar sem aviso | Extração genérica de `<table>`, validação e log de coleta com status |
 | Dados do usuário | Colunas, datas e valores podem vir errados | Validação com mensagens e descarte de linhas inválidas |
@@ -157,17 +162,20 @@ LLM não está instalado.
 
 | Indicador | Valor |
 |---|---|
-| Notícias coletadas | 281 (únicas por título; 91 de "qualidade do ar", 82 de "poluição do ar", 71 de "queimadas fumaça", 37 de "índice de qualidade do ar") |
-| Veículos distintos | 103 (mais frequentes: IQAir 52, G1 46, Amazonas Atual 14) |
-| Período das notícias | 12/01/2026 a 19/10/2026 |
-| Palavras mais frequentes | qualidade (279), manaus (273), fumaça (214), queimadas (159), poluição (129) |
-| Tabelas extraídas | MMA: 1 (Quadro 1 do PDF, validado); Wikipédia: 1 (caixa de navegação, sem faixas do IQAr); CETESB: 0 |
-| Última coleta da tabela oficial | 16/11/2026, PDF baixado do site do MMA (`log_coleta_iqar.csv`) |
-| Documentos no corpus para LLM | 322: 281 notícias, 30 faixas oficiais, 11 blocos de referência |
+| Notícias coletadas | 743 (únicas por título; 176 de "qualidade do ar", 163 de "queimadas fumaça", 140 de "poluição do ar", 87 de "qualidade do ar Belo Horizonte", 72 de "índice de qualidade do ar", 55 de "qualidade do ar Rio de Janeiro", 50 de "qualidade do ar São Paulo") |
+| Notícias válidas (sem páginas de índice) | 613; locais mais citados: Manaus 174, Santarém 52, Belo Horizonte 38, Rio de Janeiro 15, São Paulo 12 (305 sem cidade identificada) |
+| Veículos distintos | 205 (mais frequentes: IQAir 136, G1 123, Diário do Nordeste 36, Agência Brasil 28) |
+| Período das notícias | 03/09/2010 a 06/12/2026 (490 das 613 válidas são de 2026) |
+| Palavras mais frequentes | qualidade (745), fumaça (424), manaus (367), queimadas (349), poluição (243) |
+| Tabelas extraídas | MMA: 1 (Quadro 1 do PDF, validado); Wikipédia: 0 (o artigo não tem tabela de dados; 1 caixa de navegação descartada); CETESB: 0 |
+| Texto de referência | Wikipédia: 9 parágrafos do artigo; CETESB: 4 parágrafos da página "Ar" (coleta de 06/12/2026) |
+| Última coleta da tabela oficial | 06/12/2026, PDF baixado do site do MMA (`log_coleta_iqar.csv`) |
+| Documentos no corpus para LLM | 780: 743 notícias, 30 faixas oficiais, 7 blocos de referência |
 | Avaliação do LLM escolhido (Qwen3.5-0.8B, GPU GTX 1050 Ti) | sentimento 92% (11 de 12); perguntas sobre a tabela 100% (3 de 3); 11,5 tokens/s; 1,46 GB de VRAM |
 
-As palavras mais frequentes já indicam um padrão que a sumarização deve tornar explícito: o
-noticiário do período é dominado por **Manaus** e por **queimadas e fumaça**.
+As palavras mais frequentes indicam o padrão que a sumarização torna explícito: o noticiário é
+dominado por **queimadas e fumaça** na Amazônia (Manaus e Santarém). A coleta de 06/12/2026, com
+termos por capital, reduziu o peso de Manaus de 56% para 28% das notícias válidas.
 
 ## 6. Considerações éticas e legais
 
