@@ -24,7 +24,8 @@ Os commits citados estão no histórico do repositório (`git log`).
 **Dados**
 - A coleta de notícias passou a acumular o histórico e a buscar também São Paulo, Rio de Janeiro
   e Belo Horizonte.
-- O scraping da Wikipédia e da CETESB passou a descartar tabelas e textos de menu e navegação.
+- O scraping da Wikipédia e da CETESB passou a descartar tabelas e textos de menu e navegação,
+  conferido com o HTML real das duas páginas; a CETESB passou a usar a página "Ar" do portal novo.
 
 **Documentação TDSP**
 - Charter e Data Summary Report reescritos para o ciclo completo; relatório de encerramento

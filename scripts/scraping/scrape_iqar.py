@@ -66,7 +66,9 @@ URL_PDF_MMA = PAGINA_MMA + "/orientacao-tecnica-indice-de-qualidade-do-ar-jan-25
 FONTE_MMA = "MMA, Orientação técnica IQAr (jan/2025), Quadro 1 - CONAMA 506/2024"
 
 FONTES = {
-    "cetesb": "https://cetesb.sp.gov.br/ar/padroes-de-qualidade-do-ar/",
+    # O endereço antigo (/ar/padroes-de-qualidade-do-ar/) passou a abrir a página inicial do
+    # portal, que não tem conteúdo sobre o ar; esta é a página "Ar" do menu do portal novo.
+    "cetesb": "https://www.cetesb.sp.gov.br/cetesb/qualidade_ambiental/ar",
     "wikipedia": "https://pt.wikipedia.org/wiki/%C3%8Dndice_de_qualidade_do_ar",
 }
 # Fontes cujo conteúdo relevante não aparece no HTML bruto (ver nota acima).
@@ -137,11 +139,17 @@ SELETORES_NAVEGACAO = [
     "[role=navigation]", "[role=banner]", "[role=contentinfo]", ".navbox", ".vertical-navbox",
     ".infobox", ".sidebar", ".metadata", ".mw-editsection", ".reflist", ".references",
     "#toc", ".toc", ".breadcrumb", ".menu", ".carousel", ".slider",
+    # Componentes do portal sp.gov.br (página inicial da CETESB salva em 06/12/2026):
+    # barra do governo, avisos, banners, busca, notícias, cards, agenda, redes, LGPD.
+    "#barra-gov", "#sp-home-only", "#warning-alert-cms", ".banner-simples-rotativo",
+    "#busca-home", "#noticias-home", "#GaleriaCards", ".modal", "#categoria-servicos",
+    "#banner-bg", "#preview-eventos", "[id^=IDAcessoRapido]", "#redes-home", ".lgpd-modal",
+    "#modal-screen-alt", "#barraAcessibilidade", ".wpthemeControlHeader",
 ]
 # Onde fica o conteúdo principal de cada fonte (o primeiro seletor encontrado vence).
 AREA_CONTEUDO = {
     "wikipedia": ["#mw-content-text .mw-parser-output", "#mw-content-text"],
-    "cetesb": ["main article", "article", "main", "#content", ".entry-content", ".post"],
+    "cetesb": ["main", "#content"],
 }
 
 
@@ -282,7 +290,10 @@ def main() -> None:
         for i, df in enumerate(tabelas, start=1):
             df.to_csv(PASTA_TABELAS / f"{nome}_tabela_{i}.csv", index=False)
         textos.append(f"[{nome}] {url}\n{texto}")
-        log.append({"fonte": nome, "url": url, "status": "ok", "tabelas": len(tabelas),
+        if not texto and not tabelas:
+            print("  ! Página sem conteúdo aproveitável (só menus e componentes do portal)")
+        log.append({"fonte": nome, "url": url,
+                    "status": "ok" if (texto or tabelas) else "sem_conteudo", "tabelas": len(tabelas),
                     "tabelas_descartadas": descartadas, "paragrafos": texto.count("\n") + bool(texto),
                     "motor": motor})
         print(f"  {len(tabelas)} tabela(s) de conteúdo salvas; {descartadas} descartada(s) como "

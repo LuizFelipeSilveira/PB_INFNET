@@ -56,3 +56,26 @@ def test_tabela_de_uma_coluna_ou_de_listas_de_links_parece_menu():
     lista = " ".join(["termo"] * 20)
     assert scrape.parece_menu([["Ar", lista], ["Água", lista]])
     assert not scrape.parece_menu([["Categoria", "Índice"], ["Boa", "0 - 40"]])
+
+
+# HTML real salvo das duas páginas em 06/12/2026 (Ctrl+S, "somente HTML").
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def _real(nome):
+    import gzip
+    return _soup(gzip.decompress((FIXTURES / nome).read_bytes()).decode("utf-8"))
+
+
+def test_wikipedia_real_so_paragrafos_do_artigo_e_nenhuma_tabela_de_menu():
+    tabelas, descartadas = scrape.extrair_tabelas(_real("wikipedia_iqar_2026-12-06.html.gz"), "wikipedia")
+    assert tabelas == [] and descartadas >= 1  # a página só tem sidebar e navbox
+    texto = scrape.extrair_texto(_real("wikipedia_iqar_2026-12-06.html.gz"), "wikipedia")
+    assert texto.startswith("O Índice de qualidade do ar")
+    assert "Chuva ácida" not in texto and "Escurecimento global" not in texto
+
+
+def test_cetesb_real_pagina_inicial_nao_tem_conteudo_aproveitavel():
+    soup = _real("cetesb_inicio_2026-12-06.html.gz")
+    assert scrape.extrair_texto(soup, "cetesb") == ""
+    assert scrape.extrair_tabelas(_real("cetesb_inicio_2026-12-06.html.gz"), "cetesb") == ([], 0)

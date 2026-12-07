@@ -222,13 +222,22 @@ Testado com internet de verdade, o resultado continuou **0 tabelas mesmo com Sel
 a hipótese de "precisa de JavaScript" não se confirmou: a página não apresenta os padrões num
 elemento `<table>`. A CETESB segue como fonte de texto (nuvem de palavras).
 
-A inspeção do HTML real das duas fontes explicou o resto: a única "tabela" salva da Wikipédia era
-a caixa de navegação "Poluição" (`table.navbox`), e o texto da CETESB era o menu e o carrossel de
-notícias do portal. O scraper passou a remover esses blocos de navegação, a ler só a área principal
-de cada página (`.mw-parser-output` na Wikipédia, `main`/`article` na CETESB), a aceitar na
-Wikipédia só tabelas de dados (`table.wikitable`) e a descartar tabelas de uma coluna ou feitas de
-listas de links. O log de coleta agora registra quantas tabelas foram descartadas como menu e
-quantos parágrafos de conteúdo foram aproveitados.
+A inspeção do HTML real das duas páginas (salvo em 06/12/2026) explicou o resto:
+- **Wikipédia:** o artigo não tem nenhuma tabela de dados. As três `<table>` da página são a
+  barra lateral (`table.sidebar`), um aviso e a caixa de navegação "Poluição" (`navbox`); esta
+  última era a "tabela" salva antes. O scraper passou a aceitar só tabelas de dados
+  (`table.wikitable`) e a ler apenas os parágrafos do artigo (`.mw-parser-output`): agora salva
+  0 tabelas e 9 parágrafos de conteúdo sobre o índice.
+- **CETESB:** o endereço antigo (`/ar/padroes-de-qualidade-do-ar/`) passou a abrir a página
+  inicial do portal novo do governo de SP, que não tem `<table>` nem texto sobre o ar, só menu,
+  banners, notícias da empresa e cards de serviço; era isso que ia para o texto de referência. O
+  scraper agora remove esses componentes do portal, usa a página "Ar" do menu novo
+  (`/cetesb/qualidade_ambiental/ar`) e, se a página não tiver conteúdo, registra
+  `sem_conteudo` no log em vez de gravar texto de menu.
+
+As duas páginas reais ficaram em `tests/fixtures/` e viraram testes, para que uma mudança no
+layout dos sites seja percebida. O log de coleta registra também quantas tabelas foram
+descartadas como menu e quantos parágrafos foram aproveitados.
 
 ### Fonte da tabela oficial (TP4)
 A tabela de faixas do IQAr passou a vir da **orientação técnica do MMA** (jan/2025), que publica o
