@@ -105,8 +105,8 @@ with aba_panorama:
                  "do ar ou danos à saúde.", "saude")]
     if not top_local.empty:
         insights.append((f"**{top_local.index[0]}** aparece em "
-                         f"**{pct(top_local.iloc[0], len(df))}** das notícias válidas: é o centro "
-                         "do noticiário no período.", "cidades"))
+                         f"**{pct(top_local.iloc[0], len(df))}** das notícias válidas: é o local mais "
+                         "citado no período.", "cidades"))
     if not por_dia.empty:
         insights.append((f"O pico foi em **{por_dia.idxmax():%d/%m/%Y}**, com "
                          f"**{por_dia.max()}** notícias num só dia: picos assim acompanham episódios "
@@ -122,8 +122,8 @@ with aba_panorama:
                "gerado pela IA. O selo 🌍 indica o ODS e o pilar ESG a que cada insight responde.")
 
     meses = sorted(df["mes"].unique())
-    # começa nos dois últimos meses, onde está quase todo o noticiário
-    periodo = st.select_slider("Período", options=meses, value=(meses[-2], meses[-1]),
+    # começa nos três últimos meses com notícias, onde está quase todo o noticiário
+    periodo = st.select_slider("Período", options=meses, value=(meses[-min(3, len(meses))], meses[-1]),
                                format_func=lambda m: f"{m[5:]}/{m[:4]}") if len(meses) > 1 \
         else (meses[0], meses[0])
     vis = df[(df["mes"] >= periodo[0]) & (df["mes"] <= periodo[1])]
@@ -142,9 +142,11 @@ with aba_panorama:
             ).properties(height=280), use_container_width=True)
     with col_b:
         st.subheader("Onde se fala do problema")
+        # só os 8 locais mais citados: com mais barras, o eixo pula nomes
+        top8 = vis["local"].value_counts().head(8).index
         st.altair_chart(
-            alt.Chart(vis).mark_bar().encode(
-                y=alt.Y("local:N", sort="-x", title=None),
+            alt.Chart(vis[vis["local"].isin(top8)]).mark_bar().encode(
+                y=alt.Y("local:N", sort="-x", title=None, axis=alt.Axis(labelOverlap=False)),
                 x=alt.X("count():Q", title="notícias"),
                 color=alt.Color("sentimento:N", scale=escala_sent, legend=None),
                 tooltip=["local:N", "sentimento:N", "count():Q"],
@@ -203,6 +205,10 @@ def mostrar_boletim(item: dict) -> None:
                 {b.get('manchetes_que_citam_categoria', 0)} manchete(s) deste recorte.</span></div>""",
                 unsafe_allow_html=True)
             st.markdown(legenda("saude"), unsafe_allow_html=True)
+            if b.get("recomendacao_coerente") is False:
+                st.warning("Checagem automática: esta orientação não combina com o tom das notícias "
+                           "do recorte (a maioria relata piora do ar). As manchetes citam só essa "
+                           "categoria; confira as fontes abaixo antes de usar o boletim.")
         else:
             st.info("As manchetes deste recorte não citam uma categoria do IQAr; sem orientação.")
         if not b.get("formato_ok", True):
