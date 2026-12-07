@@ -27,6 +27,11 @@ Os commits citados estão no histórico do repositório (`git log`).
 - O scraping da Wikipédia e da CETESB passou a descartar tabelas e textos de menu e navegação,
   conferido com o HTML real das duas páginas; a CETESB passou a usar a página "Ar" do portal novo.
 
+**Seleção do modelo, rodada 5**
+- Comparação final entre o 0,8B e o 2B nas mesmas condições, já com a norma CONAMA 506/2024:
+  100% e 100% em perguntas, 92% e 100% em sentimento, 14,8 e 3,0 tokens/s. A escolha do 0,8B
+  se mantém (`docs/model/ModelSelection.md`, seção 6).
+
 **Documentação TDSP**
 - Charter e Data Summary Report reescritos para o ciclo completo; relatório de encerramento
   (`docs/project/ExitReport.md`).

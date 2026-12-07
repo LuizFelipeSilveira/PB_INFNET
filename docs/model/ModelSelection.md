@@ -47,7 +47,7 @@ contexto CUDA (~0,3 GB) e o que o Windows já usa da placa para a tela.
 | Modelo | Parâmetros | Licença | Memória estimada | Situação |
 |---|---|---|---|---|
 | **Qwen3.5-0.8B** | 0,8B | Apache 2.0 | **~1,6 GB em FP16** | **Escolhido (FP16), após a avaliação local** |
-| Qwen3.5-2B | 2B | Apache 2.0 | ~4 GB em FP16; ~2 GB em 4 bits | Finalista: mais fluente, mas 3,7× mais lento na placa (seção 6) |
+| Qwen3.5-2B | 2B | Apache 2.0 | ~4 GB em FP16; ~2 GB em 4 bits | Finalista: mais fluente, mas 3,7 a 4,9× mais lento na placa (seção 6) |
 | Qwen3-1.7B | 1,7B | Apache 2.0 | ~1,4 GB em 4 bits | Comparação (geração anterior) |
 | Qwen3.5-4B | 4B | Apache 2.0 | ~3 GB em 4 bits | Descartado: sem folga nos 4 GB |
 | Gemma 4 E2B | 2,3B efetivos (5,1B com *embeddings*) | Apache 2.0 | acima de 4 GB | Descartado: os *embeddings* sozinhos já ocupam a placa |
@@ -269,6 +269,27 @@ desempenho em sentimento. O único erro restante é uma manchete neutra ("Cetesb
 diário") classificada como positiva. O 2B não foi reavaliado nesta rodada, porque o *prompt* de
 sentimento não mudou e o formato novo de Q&A é o mesmo que ele já acertava na rodada 2.
 
+### Rodada 5: comparação final 0,8B × 2B (dezembro de 2026)
+
+A rodada 4 avaliou só o 0,8B. Para fechar a comparação, os dois finalistas foram medidos de
+novo nas mesmas condições: *prompts* finais da API, 12 frases de sentimento, 3 perguntas e o
+gabarito lido da tabela da CONAMA 506/2024, que o projeto passou a usar depois da rodada 4.
+
+| Modelo | Formato | Carga (s) | Tokens/s | VRAM de pico (GB) | RAM do processo (GB) | Acerto sentimento (12) | Acerto Q&A (3) |
+|---|---|---|---|---|---|---|---|
+| **Qwen3.5-0.8B** | **FP16** | 28,1 | **14,8** | 1,46 | 1,40 | 0,92 (11/12) | 1,00 (3/3) |
+| Qwen3.5-2B | NF4 4 bits | 17,1 | 3,0 | 1,73 | 1,51 | 1,00 (12/12) | 1,00 (3/3) |
+
+- **Acerto:** o resultado das rodadas 3 e 4 se confirma com a norma nova. Os dois acertam
+  todas as perguntas; em sentimento, o 2B acerta uma manchete a mais em 12.
+- **Velocidade:** o 0,8B gerou **14,8 tokens/s**, quase **5 vezes** o 2B (3,0). Um boletim de
+  120 tokens sai em ~8 s no 0,8B e ~40 s no 2B.
+- **Carga:** desta vez o 0,8B carregou mais devagar (28 s, contra 7 a 14 s nas rodadas
+  anteriores). Ele foi o primeiro a rodar, então pagou a leitura do disco sem cache e a
+  inicialização da GPU. A carga acontece uma vez só, quando a API sobe; a velocidade de geração
+  é o que o usuário sente a cada pedido.
+- **Memória:** os dois continuam bem abaixo dos 4 GB da placa.
+
 ### Resumo da evolução
 
 > As rodadas 1 a 4 usaram a tabela da CONAMA 491/2018. Depois delas, o projeto passou à
@@ -282,22 +303,24 @@ sentimento não mudou e o formato novo de Q&A é o mesmo que ele já acertava na
 | 2 (GPU) | GPU habilitada | 0,67 | 1,00 | 0,67 | 1,00 |
 | 3 | *prompt* de sentimento com definições e exemplos; 12 frases; *prompts* da API | 0,92 | 0,33 | 1,00 | 1,00 |
 | 4 | contexto de Q&A só com concentrações | 0,92 | 1,00 | — | — |
+| 5 | comparação final, norma CONAMA 506/2024 | 0,92 | 1,00 | 1,00 | 1,00 |
 
 ## 7. Decisão
 
 **Modelo escolhido: `Qwen/Qwen3.5-0.8B`, em FP16, rodando na GTX 1050 Ti.**
 
 A análise teórica (seções 3 e 4.1) apontava o Qwen3.5-2B, que tem os melhores *benchmarks*. A
-avaliação local, em quatro rodadas, mudou a decisão:
+avaliação local, em cinco rodadas, mudou a decisão (a rodada 5 refez a comparação entre os
+dois finalistas nas mesmas condições):
 
 - **Desempenho:** com os *prompts* finais, o 0,8B acerta **92% em sentimento** (11 de 12) e
   **100% em perguntas** sobre a tabela. O 2B acerta 100% e 100%, ou seja, uma manchete a mais
   em 12. Nos textos livres, o 0,8B é menos fluente, mas não errou fatos, enquanto o 2B
   inverteu uma causa no resumo (rodada 2). A vantagem do 2B nos *benchmarks* quase não aparece
   nas tarefas do app, que são curtas e trazem o contexto no *prompt*.
-- **Custo computacional local:** 1,5 GB de VRAM, carga em ~12 s e **11,5 tokens/s**, contra
-  3,0 tokens/s do 2B. Para quem usa o app, é a diferença entre esperar ~10 s e ~40 s por um
-  resumo. Por caber inteiro em FP16, dispensa a quantização, que nesta placa custa caro.
+- **Custo computacional local:** 1,5 GB de VRAM e **11,5 a 14,8 tokens/s** (rodadas 4 e 5),
+  contra 3,0 tokens/s do 2B. Para quem usa o app, é a diferença entre esperar ~8 a 10 s e
+  ~40 s por um resumo. Por caber inteiro em FP16, dispensa a quantização, que nesta placa custa caro.
 - **Acessibilidade:** mesma família, licença (Apache 2.0) e forma de carga do 2B; download de
   ~2 GB; roda também em máquinas sem GPU (3,2 tokens/s na CPU, rodada 1).
 

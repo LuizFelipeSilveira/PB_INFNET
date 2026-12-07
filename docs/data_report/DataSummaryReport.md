@@ -125,7 +125,7 @@ lê as notícias direto do CSV, porque precisa das colunas de data, veículo e t
 
 Gerada por `scripts/llm/avaliar_modelos.py`: `resumo.csv` (uma linha por modelo, com carga,
 tokens/s, memória e acertos) e `<modelo>.json` (cada *prompt*, resposta e acerto). Os resultados
-das quatro rodadas estão em `docs/model/ModelSelection.md`.
+das cinco rodadas estão em `docs/model/ModelSelection.md`.
 
 ### 3.9 Insights do noticiário (`data/processed/insights/`, TP5)
 

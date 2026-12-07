@@ -73,10 +73,12 @@ citada nas manchetes.
 ## 6. Uso eficiente e justificado do modelo
 
 - **Modelo:** Qwen3.5-0.8B (Hugging Face, Apache 2.0), local, via Transformers, em FP16 numa GTX
-  1050 Ti (4 GB): 1,46 GB de VRAM e 11,5 tokens/s.
+  1050 Ti (4 GB): 1,46 GB de VRAM e 11,5 a 14,8 tokens/s.
 - **Por que local:** custo zero por consulta, nenhum texto sai da máquina, resultados reproduzíveis
   (decodificação determinística), funciona offline.
-- **Por que este tamanho:** empatou com o de 2B nas tarefas com gabarito e foi 3,7 vezes mais rápido.
+- **Por que este tamanho:** na comparação final (rodada 5, norma CONAMA 506/2024), acertou 100% das
+  perguntas e 92% do sentimento, contra 100% e 100% do 2B, e foi quase 5 vezes mais rápido
+  (14,8 contra 3,0 tokens/s).
 - **Eficiência:** boletins pré-gerados ficam versionados (o dashboard funciona sem o modelo); só a
   geração sob demanda chama o LLM.
 

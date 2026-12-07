@@ -120,7 +120,7 @@ conta, isto é, no **texto**:
 ### 5.3 Engenharia de prompts guiada por avaliação
 
 O projeto escolheu um modelo pequeno e local e compensou o tamanho com *prompts* bem desenhados,
-medidos em quatro rodadas de avaliação (detalhes em `docs/model/ModelSelection.md`):
+medidos em cinco rodadas de avaliação (detalhes em `docs/model/ModelSelection.md`):
 
 | Técnica | Onde | Efeito medido |
 |---|---|---|
@@ -132,7 +132,7 @@ medidos em quatro rodadas de avaliação (detalhes em `docs/model/ModelSelection
 | Decodificação determinística (`do_sample=False`) | todas | mesma entrada, mesma saída: resultados reproduzíveis e testáveis |
 
 A lição registrada na avaliação é que o *prompt* pesou tanto quanto o tamanho do modelo: as duas
-correções de *prompt* tiveram mais efeito que trocar por um modelo maior e 3,7 vezes mais lento.
+correções de *prompt* tiveram mais efeito que trocar por um modelo maior e 4 a 5 vezes mais lento (rodada 5: 14,8 contra 3,0 tokens/s).
 
 ### 5.4 Por que um modelo local, e não uma API online
 
@@ -153,7 +153,7 @@ construída para trocar de modelo só com uma variável de ambiente (`ETER_LLM_M
 |---|---|---|
 | Business Understanding | Este Charter: problema, pergunta de negócio, métricas, alinhamento a ODS e ESG | Concluído |
 | Data Acquisition & Understanding | Scrapers (PDF do MMA, notícias, textos de referência), integração com a OpenWeather, upload e API de leituras, Data Summary Report | Concluído |
-| Modeling | Cálculo do IQAr pela norma oficial; corpus para LLM; seleção e avaliação do LLM local; engenharia de *prompts*; sumarização do noticiário em 4 rodadas de avaliação (`docs/model/`) | Concluído |
+| Modeling | Cálculo do IQAr pela norma oficial; corpus para LLM; seleção e avaliação do LLM local; engenharia de *prompts*; seleção do modelo em 5 rodadas e sumarização do noticiário em 4 rodadas de avaliação (`docs/model/`) | Concluído |
 | Deployment | App Streamlit multipage com dashboard final ("Do dado ao insight"); API FastAPI com rotas de LLM e sumarização, respostas validadas e tratamento de erros | Concluído |
 | Customer Acceptance | Validação com dados reais, 87 testes automatizados, relatório de encerramento (`docs/project/ExitReport.md`) e apresentação | Concluído |
 
