@@ -130,28 +130,83 @@ def baixar_com_selenium(url: str, espera_segundos: int = 10) -> BeautifulSoup | 
     return BeautifulSoup(html, "html.parser")
 
 
-def extrair_tabelas(soup: BeautifulSoup) -> list[pd.DataFrame]:
-    """Converte cada <table> em DataFrame lendo <th>/<td> com BeautifulSoup."""
+# Blocos de navegação que não são conteúdo: na coleta de 19/10/2026 a única "tabela" da
+# Wikipédia era a caixa de navegação "Poluição" e o texto da CETESB era o menu do portal.
+SELETORES_NAVEGACAO = [
+    "script", "style", "noscript", "nav", "header", "footer", "aside", "form",
+    "[role=navigation]", "[role=banner]", "[role=contentinfo]", ".navbox", ".vertical-navbox",
+    ".infobox", ".sidebar", ".metadata", ".mw-editsection", ".reflist", ".references",
+    "#toc", ".toc", ".breadcrumb", ".menu", ".carousel", ".slider",
+]
+# Onde fica o conteúdo principal de cada fonte (o primeiro seletor encontrado vence).
+AREA_CONTEUDO = {
+    "wikipedia": ["#mw-content-text .mw-parser-output", "#mw-content-text"],
+    "cetesb": ["main article", "article", "main", "#content", ".entry-content", ".post"],
+}
+
+
+def limpar_navegacao(soup: BeautifulSoup) -> BeautifulSoup:
+    """Remove do HTML menus, rodapés, caixas de navegação e afins."""
+    for seletor in SELETORES_NAVEGACAO:
+        for tag in soup.select(seletor):
+            tag.decompose()
+    return soup
+
+
+def area_principal(soup: BeautifulSoup, fonte: str):
+    for seletor in AREA_CONTEUDO.get(fonte, []) + ["main", "article"]:
+        area = soup.select_one(seletor)
+        if area is not None:
+            return area
+    return soup.body or soup
+
+
+def parece_menu(linhas: list[list[str]]) -> bool:
+    """Tabela de navegação: uma coluna só, ou células que são listas longas de links."""
+    largura = max(len(l) for l in linhas)
+    celulas = [c for l in linhas for c in l if c]
+    if largura < 2 or not celulas:
+        return True
+    longas = sum(len(c.split()) > 15 for c in celulas)
+    return longas / len(celulas) >= 0.5
+
+
+def extrair_tabelas(soup: BeautifulSoup, fonte: str = "") -> tuple[list[pd.DataFrame], int]:
+    """Converte as tabelas de conteúdo em DataFrames; devolve também quantas foram descartadas.
+
+    Na Wikipédia só valem tabelas de dados (`table.wikitable`); nas demais fontes, qualquer
+    <table> da área principal que não pareça menu.
+    """
+    area = area_principal(limpar_navegacao(soup), fonte)
+    candidatas = area.select("table.wikitable") if fonte == "wikipedia" else area.find_all("table")
+    descartadas = len(area.find_all("table")) - len(candidatas)
     tabelas = []
-    for tabela in soup.find_all("table"):
+    for tabela in candidatas:
         linhas = []
         for tr in tabela.find_all("tr"):
             celulas = [c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"])]
             if any(celulas):
                 linhas.append(celulas)
-        if len(linhas) < 2:
+        if len(linhas) < 2 or parece_menu(linhas):
+            descartadas += 1
             continue
         largura = max(len(l) for l in linhas)
         linhas = [l + [""] * (largura - len(l)) for l in linhas]
-        tabelas.append(pd.DataFrame(linhas[1:], columns=[f"{h or 'col'}_{i}" for i, h in enumerate(linhas[0])]))
-    return tabelas
+        colunas = [f"{h or 'col'}_{i}" for i, h in enumerate(linhas[0])]
+        tabelas.append(pd.DataFrame(linhas[1:], columns=colunas))
+    return tabelas, descartadas
 
 
-def extrair_texto(soup: BeautifulSoup) -> str:
-    for tag in soup(["script", "style", "nav", "header", "footer"]):
-        tag.decompose()
-    area = soup.find("main") or soup.find(id="mw-content-text") or soup.body or soup
-    return " ".join(p.get_text(" ", strip=True) for p in area.find_all(["p", "li", "td"]))
+def extrair_texto(soup: BeautifulSoup, fonte: str = "") -> str:
+    """Parágrafos da área principal; ignora frases curtas e parágrafos feitos só de links."""
+    area = area_principal(limpar_navegacao(soup), fonte)
+    paragrafos = []
+    for p in area.find_all("p"):
+        texto = p.get_text(" ", strip=True)
+        em_links = sum(len(a.get_text(strip=True)) for a in p.find_all("a"))
+        if len(texto) >= 60 and em_links < 0.6 * len(texto):
+            paragrafos.append(texto)
+    return "\n".join(paragrafos)
 
 
 def link_do_pdf_mma() -> str:
@@ -220,12 +275,18 @@ def main() -> None:
         if soup is None:
             log.append({"fonte": nome, "url": url, "status": "erro", "tabelas": 0, "motor": motor})
             continue
-        tabelas = extrair_tabelas(soup)
+        texto = extrair_texto(BeautifulSoup(str(soup), "html.parser"), nome)
+        tabelas, descartadas = extrair_tabelas(soup, nome)
+        for antigo in PASTA_TABELAS.glob(f"{nome}_tabela_*.csv"):
+            antigo.unlink()  # não deixa tabelas de menu de coletas anteriores
         for i, df in enumerate(tabelas, start=1):
             df.to_csv(PASTA_TABELAS / f"{nome}_tabela_{i}.csv", index=False)
-        textos.append(extrair_texto(soup))
-        log.append({"fonte": nome, "url": url, "status": "ok", "tabelas": len(tabelas), "motor": motor})
-        print(f"  {len(tabelas)} tabela(s) salvas")
+        textos.append(f"[{nome}] {url}\n{texto}")
+        log.append({"fonte": nome, "url": url, "status": "ok", "tabelas": len(tabelas),
+                    "tabelas_descartadas": descartadas, "paragrafos": texto.count("\n") + bool(texto),
+                    "motor": motor})
+        print(f"  {len(tabelas)} tabela(s) de conteúdo salvas; {descartadas} descartada(s) como "
+              f"menu/navegação; {texto.count(chr(10)) + bool(texto)} parágrafo(s) de texto")
 
     (DATA_RAW / "referencia_iqar_texto.txt").write_text("\n\n".join(textos), encoding="utf-8")
 
