@@ -4,8 +4,12 @@ Execute a partir da raiz do projeto:
     python scripts/scraping/scrape_noticias.py
 
 Saídas em data/raw/:
-    noticias_qualidade_ar.csv  -> título, fonte, data, link, termo de busca
+    noticias_qualidade_ar.csv  -> título, fonte, data, link, termo de busca, data da coleta
     noticias_texto.txt         -> títulos + resumos (usado na nuvem de palavras)
+
+Cada execução ACRESCENTA as notícias novas às já coletadas (sem repetir títulos), em
+vez de apagar o histórico: assim o noticiário cresce a cada coleta e a coluna
+`coletado_em` mostra quando cada notícia entrou na base.
 """
 from __future__ import annotations
 
@@ -21,7 +25,11 @@ from bs4 import BeautifulSoup
 RAIZ = Path(__file__).resolve().parents[2]
 DATA_RAW = RAIZ / "data" / "raw"
 
-TERMOS = ["qualidade do ar", "poluição do ar", "queimadas fumaça", "índice de qualidade do ar"]
+# Termos gerais + as três maiores capitais: a coleta de 19/10/2026 ficou concentrada em
+# Manaus (um episódio de queimadas); termos por capital trazem o noticiário de rotina.
+TERMOS = ["qualidade do ar", "poluição do ar", "queimadas fumaça", "índice de qualidade do ar",
+          "qualidade do ar São Paulo", "qualidade do ar Rio de Janeiro",
+          "qualidade do ar Belo Horizonte"]
 URL_RSS = "https://news.google.com/rss/search?q={q}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
 HEADERS = {"User-Agent": "Mozilla/5.0 (projeto academico Eter)"}
 
@@ -70,12 +78,17 @@ def main() -> None:
         print("Nenhuma notícia coletada. Verifique a conexão e tente novamente.")
         return
 
-    df = pd.DataFrame(todas).drop_duplicates(subset="titulo")
-    df["coletado_em"] = datetime.now().isoformat(timespec="seconds")
-    df.to_csv(DATA_RAW / "noticias_qualidade_ar.csv", index=False)
+    novas = pd.DataFrame(todas).drop_duplicates(subset="titulo")
+    novas["coletado_em"] = datetime.now().isoformat(timespec="seconds")
+    arquivo = DATA_RAW / "noticias_qualidade_ar.csv"
+    anteriores = pd.read_csv(arquivo) if arquivo.exists() else pd.DataFrame(columns=novas.columns)
+    # As anteriores vêm primeiro: uma notícia já conhecida mantém a data em que entrou na base.
+    df = pd.concat([anteriores, novas], ignore_index=True).drop_duplicates(subset="titulo")
+    df.to_csv(arquivo, index=False)
     texto = "\n".join((df["titulo"] + ". " + df["resumo"].fillna("")).tolist())
     (DATA_RAW / "noticias_texto.txt").write_text(texto, encoding="utf-8")
-    print(f"Concluído: {len(df)} notícias únicas salvas em data/raw/")
+    acrescentadas = len(df) - len(anteriores)
+    print(f"Concluído: {acrescentadas} notícias novas; {len(df)} no total em {arquivo.name}")
 
 
 if __name__ == "__main__":
