@@ -27,6 +27,21 @@ from src.ui import TIMEOUT_APP_S, cartao_indice, mostrar_erro
 
 CORES_SENTIMENTO = {"negativo": "#C0392B", "neutro": "#95A5A6", "positivo": "#2E9E5B"}
 
+# A que ODS (Agenda 2030) e a que pilar ESG cada insight responde (ver Charter, seção 1).
+ODS_ESG = {
+    "saude": ("ODS 3.9 · Saúde e bem-estar", "ESG Social"),
+    "cidades": ("ODS 11.6 · Cidades sustentáveis", "ESG Ambiental"),
+    "clima": ("ODS 13 · Ação climática", "ESG Ambiental"),
+    "informacao": ("ODS 16.10 · Acesso à informação", "ESG Governança"),
+}
+
+
+def legenda(chave: str) -> str:
+    """Selo discreto com o ODS e o pilar ESG de um insight."""
+    ods, esg = ODS_ESG[chave]
+    return (f"<span style='font-size:.78rem;padding:1px 7px;border-radius:9px;"
+            f"background:var(--secondary-background-color);opacity:.85'>🌍 {ods} · {esg}</span>")
+
 
 # ---------------------------------------------------------------- dados
 @st.cache_data(show_spinner=False)
@@ -86,21 +101,25 @@ with aba_panorama:
     neg = int((df["sentimento"] == "negativo").sum())
     top_local = df.loc[df["local"] != sz.OUTROS_LOCAIS, "local"].value_counts()
     por_dia = df.groupby(df["data"].dt.date).size()
-    insights = [f"**{pct(neg, classificadas)}** das notícias classificadas pela IA relatam piora "
-                f"do ar ou danos à saúde."]
+    insights = [(f"**{pct(neg, classificadas)}** das notícias classificadas pela IA relatam piora "
+                 "do ar ou danos à saúde.", "saude")]
     if not top_local.empty:
-        insights.append(f"**{top_local.index[0]}** aparece em **{pct(top_local.iloc[0], len(df))}** "
-                        "das notícias válidas: é o centro do noticiário no período.")
+        insights.append((f"**{top_local.index[0]}** aparece em "
+                         f"**{pct(top_local.iloc[0], len(df))}** das notícias válidas: é o centro "
+                         "do noticiário no período.", "cidades"))
     if not por_dia.empty:
-        insights.append(f"O pico foi em **{por_dia.idxmax():%d/%m/%Y}**, com **{por_dia.max()}** "
-                        "notícias num só dia.")
+        insights.append((f"O pico foi em **{por_dia.idxmax():%d/%m/%Y}**, com "
+                         f"**{por_dia.max()}** notícias num só dia: picos assim acompanham episódios "
+                         "agudos, como queimadas.", "clima"))
     citadas = df["categoria_citada"].value_counts()
     if not citadas.empty:
-        insights.append(f"Quando as manchetes citam uma categoria do IQAr, a mais citada é "
-                        f"**{citadas.index[0]}** ({citadas.iloc[0]} manchetes).")
-    st.markdown("\n".join(f"- {i}" for i in insights))
+        insights.append((f"Quando as manchetes citam uma categoria do IQAr, a mais citada é "
+                         f"**{citadas.index[0]}** ({citadas.iloc[0]} manchetes); a orientação dos "
+                         "boletins vem dessa categoria na norma oficial.", "informacao"))
+    st.markdown("\n".join(f"- {texto} {legenda(chave)}" for texto, chave in insights),
+                unsafe_allow_html=True)
     st.caption("Esses números são calculados por código a partir das notícias e do sentimento "
-               "gerado pela IA.")
+               "gerado pela IA. O selo 🌍 indica o ODS e o pilar ESG a que cada insight responde.")
 
     meses = sorted(df["mes"].unique())
     # começa nos dois últimos meses, onde está quase todo o noticiário
@@ -183,6 +202,7 @@ def mostrar_boletim(item: dict) -> None:
                 <span style="opacity:.7;font-size:.85rem">Categoria citada em
                 {b.get('manchetes_que_citam_categoria', 0)} manchete(s) deste recorte.</span></div>""",
                 unsafe_allow_html=True)
+            st.markdown(legenda("saude"), unsafe_allow_html=True)
         else:
             st.info("As manchetes deste recorte não citam uma categoria do IQAr; sem orientação.")
         if not b.get("formato_ok", True):
@@ -198,6 +218,7 @@ def mostrar_boletim(item: dict) -> None:
         st.metric("Fidelidade às fontes", f"{fid['taxa']:.0%}")
         st.caption(("Conferir: " + ", ".join(fid["nao_encontrados"])) if fid["nao_encontrados"]
                    else f"{fid['termos_verificados']} números e nomes conferidos nas manchetes")
+        st.markdown(legenda("informacao"), unsafe_allow_html=True)
         if est.get("sentimento"):
             total = sum(est["sentimento"].values())
             partes = [f"<span style='color:{CORES_SENTIMENTO.get(k, '#95A5A6')}'>■</span> "
